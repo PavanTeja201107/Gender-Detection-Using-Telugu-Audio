@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gender Detection Using Telugu Audio</title>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #f5f7fa;
+      color: #222;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 1350px;
+      margin: 40px auto;
+    
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      padding: 25px 30px;
+      position: relative;
+    }
+
+    h1 {
+      text-align: center;
+      color: #1a202c;
+    }
+
+    .lang-toggle {
+      position: absolute;
+      right: 30px;
+      top: 25px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .lang-toggle:hover {
+      background: #1e4ed9;
+    }
+
+    .colab-btn {
+      position: absolute;
+      right: 110px;
+      top: 25px;
+      background: #10b981;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .colab-btn:hover {
+      background: #0ea56f;
+    }
+
+    /* Modal for Colab links */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      z-index: 60;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: #fff;
+      padding: 18px;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      z-index: 70;
+      max-width: 820px;
+      width: 90%;
+    }
+
+    .modal h2 {
+      text-align: center;
+      color: #2563eb;
+      font-weight: 700;
+      margin: 6px 0 12px;
+    }
+
+    .modal .table-wrap {
+      overflow: auto;
+    }
+
+    .colab-table {
+      border-collapse: collapse;
+      margin: 0 auto 12px;
+      width: 100%;
+      max-width: 700px;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .colab-table th,
+    .colab-table td {
+      padding: 10px 14px;
+      text-align: left;
+    }
+
+    .colab-table thead th {
+      background: #eef2ff;
+      color: #2563eb;
+      font-weight: 700;
+    }
+
+    .colab-table tbody tr:nth-child(odd) {
+      background: #ffffff;
+    }
+
+    .colab-table tbody tr:nth-child(even) {
+      background: #fbfbfb;
+    }
+
+    .modal .actions {
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .modal .close-btn,
+    .modal .copy-btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 0 6px;
+    }
+
+    .modal .copy-btn {
+      background: #10b981;
+    }
+
+    select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 1em;
+      margin-top: 10px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 25px;
+      margin-top: 30px;
+    }
+
+    .card {
+      flex: 1;
+      background: #fafbfc;
+      border-radius: 12px;
+      padding: 20px;
+      min-width: 600px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .title {
+      font-weight: bold;
+      font-size: 18px;
+      text-align: center;
+      color: #2563eb;
+    }
+
+    .kpi {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    #compareBtn {
+      display: block;
+      margin: 25px auto 10px auto;
+      background: #2563eb;
+      color: white;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    #compareBtn:hover {
+      background: #1e4ed9;
+    }
+
+    #accuracyChart {
+      max-width: 800px;
+      margin: 30px auto;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 30px;
+      color: #666;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <button class="colab-btn" id="colabBtn">🔗 Colab</button>
+    <button class="lang-toggle" id="langBtn">తెలుగు</button>
+    <h1 id="title">Gender Detection Using Telugu Audio</h1>
+    <label for="modelSelect" id="modelLabel">Select Model:</label>
+    <select id="modelSelect">
+      <option value="RandomForest">Random Forest</option>
+      <option value="SVM">Support Vector Machine (SVM)</option>
+      <option value="KNN">K-Nearest Neighbors (KNN)</option>
+      <option value="MLP">Neural Network (MLP)</option>
+      <option value="XGBoost">XGBoost</option>
+    </select>
+
+    <div class="row">
+      <div class="card">
+        <div class="title" id="beforeTitle">Before Augmentation</div>
+        <div id="beforeAccuracy" class="kpi">Accuracy: --</div>
+        <div id="beforeCM"></div>
+      </div>
+      <div class="card">
+        <div class="title" id="afterTitle">After Augmentation</div>
+        <div id="afterAccuracy" class="kpi">Accuracy: --</div>
+        <div id="afterCM"></div>
+      </div>
+    </div>
+
+    <button id="compareBtn">Show Accuracy Comparison</button>
+    <div id="accuracyChart"></div>
+
+    <footer id="footerText">Developed as part of Gender Detection Project using Telugu Audio | © 2025</footer>
+  </div>
+
+  <!-- Colab Links Modal -->
+  <div id="colabBackdrop" class="modal-backdrop"></div>
+  <div id="colabModal" class="modal" role="dialog" aria-hidden="true">
+    <h2>🔗 Access Google Colab Notebooks</h2>
+    <div class="table-wrap" id="colabContent">
+      <!-- Table injected by JS -->
+    </div>
+    <div class="actions">
+      <button class="copy-btn" id="copySnippet">Copy IPython snippet</button>
+      <button class="close-btn" id="closeColab">Close</button>
+    </div>
+    <div style="margin-top:10px; font-size:13px; color:#444;">Links open in a new tab.</div>
+  </div>
+
+  <script>
+    // ====== Hardcoded Confusion Matrix Data ======
+    const results = {
+      RandomForest: {
+        before: { accuracy: 0.9730, cm: [[448, 12, 2], [6, 424, 1], [5, 1, 101]], labels: ['female', 'male', 'trans_before'] },
+        after: { accuracy: 0.9678, cm: [[440, 18, 4], [7, 421, 3], [5, 3, 340]], labels: ['female', 'male', 'trans_after'] }
+      },
+      SVM: {
+        before: { accuracy: 0.9690, cm: [[446, 9, 7], [10, 418, 3], [2, 0, 105]], labels: ['female', 'male', 'trans_before'] },
+        after: { accuracy: 0.9766, cm: [[445, 10, 7], [9, 420, 2], [1, 0, 347]], labels: ['female', 'male', 'trans_after'] }
+      },
+      KNN: {
+        before: { accuracy: 0.934, cm: [[454, 8, 0], [46, 385, 0], [10, 2, 95]], labels: ['female', 'male', 'trans_before'] },
+        after: { accuracy: 0.946, cm: [[452, 9, 1], [51, 380, 0], [6, 0, 342]], labels: ['female', 'male', 'trans_after'] }
+      },
+      MLP: {
+        before: { accuracy: 0.97, cm: [[448, 11, 3], [11, 420, 0], [3, 2, 102]], labels: ['female', 'male', 'trans_before'] },
+        after: { accuracy: 0.9742, cm: [[448, 12, 1], [13, 417, 1], [2, 2, 344]], labels: ['female', 'male', 'trans_after'] }
+      },
+      XGBoost: {
+        before: { accuracy: 0.963, cm: [[426, 24, 3], [5, 438, 1], [3, 1, 99]], labels: ['female', 'male', 'trans_before'] },
+        after: {
+          accuracy: 0.9662, cm: [[433, 21, 3], [6, 445, 3], [5, 4, 321]], labels: ['female', 'male', 'trans_after']
+        }
+      }
+    };
+
+    // ====== Global Settings ======
+    const zMin = 0, zMax = 500;
+
+    // Reversed Purple Color Scale (0=light, 500=dark)
+    const purpleScale = [
+      [0.0, '#f2e9fc'],
+      [0.2, '#d6b3f7'],
+      [0.4, '#b57cf0'],
+      [0.6, '#924ae8'],
+      [0.8, '#6c1be0'],
+      [1.0, '#3b007a']
+    ];
+
+    // Explicit Greens Color Scale (0=light, 1=dark) to ensure high values render dark
+    const greensScale = [
+      [0.0, '#f7fcf5'],
+      [0.15, '#e5f5e0'],
+      [0.3, '#c7e9c0'],
+      [0.5, '#a1d99b'],
+      [0.7, '#41ab5d'],
+      [0.9, '#238b45'],
+      [1.0, '#00441b']
+    ];
+
+    // ====== Update Function ======
+    function updateDashboard(model) {
+      const data = results[model];
+      if (!data) return;
+
+      document.getElementById('beforeAccuracy').textContent = `Accuracy: ${(data.before.accuracy * 100).toFixed(2)}%`;
+      document.getElementById('afterAccuracy').textContent = `Accuracy: ${(data.after.accuracy * 100).toFixed(2)}%`;
+
+      // --- Before Augmentation ---
+      const displayBefore = (data.before.labels || []).map(l => t.labelMap && t.labelMap[l] ? t.labelMap[l] : l);
+      Plotly.newPlot('beforeCM', [{
+        z: data.before.cm,
+        x: displayBefore,
+        y: displayBefore,
+        type: 'heatmap',
+        colorscale: greensScale,
+        reversescale: false,
+        zmin: zMin,
+        zmax: zMax,
+        showscale: true,
+        text: data.before.cm.map(r => r.map(v => v.toString())),
+        texttemplate: '%{text}',
+        textfont: { color: 'black', size: 14 },
+        hovertemplate: 'Actual: %{y}<br>Predicted: %{x}<br>Count: %{z}<extra></extra>'
+      }], {
+        title: `Confusion Matrix - Before Augmentation`,
+        margin: { t: 60, l: 120, r: 40, b: 60 },
+        xaxis: { title: 'Predicted' },
+        yaxis: { title: 'Actual', autorange: 'reversed' },
+        width: 600,
+        height: 550
+      });
+
+      // --- After Augmentation ---
+      const displayAfter = (data.after.labels || []).map(l => t.labelMap && t.labelMap[l] ? t.labelMap[l] : l);
+      Plotly.newPlot('afterCM', [{
+        z: data.after.cm,
+        x: displayAfter,
+        y: displayAfter,
+        type: 'heatmap',
+        colorscale: purpleScale,
+        reversescale: false,
+        zmin: zMin,
+        zmax: zMax,
+        showscale: true,
+        text: data.after.cm.map(r => r.map(v => v.toString())),
+        texttemplate: '%{text}',
+        textfont: { color: 'black', size: 14 },
+        hovertemplate: 'Actual: %{y}<br>Predicted: %{x}<br>Count: %{z}<extra></extra>'
+      }], {
+        title: `Confusion Matrix - After Augmentation`,
+        margin: { t: 60, l: 120, r: 40, b: 60 },
+        xaxis: { title: 'Predicted' },
+        yaxis: { title: 'Actual', autorange: 'reversed' },
+        width: 600,
+        height: 550
+      });
+    }
+
+    // ====== Accuracy Comparison Chart ======
+    function showAccuracyComparison() {
+      const models = Object.keys(results);
+      const beforeAcc = models.map(m => results[m].before.accuracy * 100);
+      const afterAcc = models.map(m => results[m].after.accuracy * 100);
+
+      const trace1 = {
+        x: models,
+        y: beforeAcc,
+        name: 'Before Augmentation',
+        type: 'bar',
+        marker: { color: '#4ade80' }
+      };
+      const trace2 = {
+        x: models,
+        y: afterAcc,
+        name: 'After Augmentation',
+        type: 'bar',
+        marker: { color: '#7c3aed' }
+      };
+
+      const layout = {
+        title: 'Accuracy Comparison (Before vs After Augmentation)',
+        barmode: 'group',
+        xaxis: { title: 'Model' },
+        yaxis: { title: 'Accuracy (%)', range: [90, 100] },
+        legend: { orientation: 'h', x: 0.25, y: 1.15 }
+      };
+
+      Plotly.newPlot('accuracyChart', [trace1, trace2], layout);
+    }
+
+    // ====== Language Translations ======
+    const translations = {
+      en: {
+        title: "Gender Detection Using Telugu Audio",
+        modelLabel: "Select Model:",
+        before: "Before Augmentation",
+        after: "After Augmentation",
+        compare: "Show Accuracy Comparison",
+        footer: "Developed as part of Gender Detection Project using Telugu Audio | © 2025",
+        button: "తెలుగు",
+        plotBefore: "Confusion Matrix - Before Augmentation",
+        plotAfter: "Confusion Matrix - After Augmentation",
+        xaxis: "Predicted",
+        yaxis: "Actual",
+        accuracyChart: "Accuracy Comparison (Before vs After Augmentation)",
+        model: "Model",
+        accuracy: "Accuracy (%)"
+      },
+      te: {
+        title: "తెలుగు ఆడియో ఆధారంగా లింగ గుర్తింపు",
+        modelLabel: "మోడల్ ఎంచుకోండి:",
+        before: "డేటా పెంపు ముందు",
+        after: "డేటా పెంపు తర్వాత",
+        compare: "ఖచ్చితత్వం పోల్చు చార్ట్ చూపించు",
+        footer: "తెలుగు ఆడియో ఆధారంగా లింగ గుర్తింపు ప్రాజెక్ట్ | © 2025",
+        button: "English",
+        plotBefore: "గందరగోళ పట్టిక - డేటా పెంపు ముందు",
+        plotAfter: "గందరగోళ పట్టిక - డేటా పెంపు తర్వాత",
+        xaxis: "అంచనా వర్గం (Predicted)",
+        yaxis: "వాస్తవ వర్గం (Actual)",
+        accuracyChart: "ఖచ్చితత్వం పోలిక (డేటా పెంపు ముందు మరియు తర్వాత)",
+        model: "మోడల్",
+        accuracy: "ఖచ్చితత్వం (%)"
+      }
+    };
+
+    let currentLang = 'en';
+    const langBtn = document.getElementById('langBtn');
+
+    // Extend translations with label maps and model option text
+    translations.en.labelMap = {
+      female: 'female',
+      male: 'male',
+      trans_before: 'trans_before',
+      trans_after: 'trans_after'
+    };
+    translations.te.labelMap = {
+      female: 'స్త్రీ',
+      male: 'పురుషుడు',
+      trans_before: 'ట్రాన్స్ (పూర్తి)',
+      trans_after: 'ట్రాన్స్ (తరువాత)'
+    };
+
+    translations.en.modelOptions = {
+      RandomForest: 'Random Forest',
+      SVM: 'Support Vector Machine (SVM)',
+      KNN: 'K-Nearest Neighbors (KNN)',
+      MLP: 'Neural Network (MLP)',
+      XGBoost: 'Extreme Gradient Boosting (XGBoost)'
+    };
+    translations.te.modelOptions = {
+      RandomForest: 'రాండమ్ ఫారెస్ట్',
+      SVM: 'సపోర్ట్ వెక్టర్ మెషీన్ (SVM)',
+      KNN: 'K-నెరెస్ట్ నైబర్స్ (KNN)',
+      MLP: 'న్యూయరల్ నెట్‌వర్క్ (MLP)',
+      XGBoost: 'ఎక్స్‌ట్రీమ్ గ్రేడియంట్ బూస్టింగ్ (XGBoost)'
+    };
+
+    // Colab modal translations
+    translations.en.colabButton = '🔗 Colab';
+    translations.te.colabButton = '🔗 కొలాబ్';
+    translations.en.colabHeader = '🔗 Access Google Colab Notebooks';
+    translations.te.colabHeader = '🔗 Google Colab నోట్లు యాక్సెస్ చేయండి';
+    translations.en.copySnippet = 'Copy IPython snippet';
+    translations.te.copySnippet = 'IPython స్నిపెట్ కి ప్రతిలిపి చేయండి';
+    translations.en.close = 'Close';
+    translations.te.close = 'మూడుము';
+
+    // Colab table row display names (for localization)
+    translations.en.colabRowNames = [
+      'Random Forest (Before Augmentation)',
+      'Random Forest (After Augmentation)',
+      'Support Vector Machine (SVM)',
+      'K-Nearest Neighbors (KNN)',
+      'Multi-Layer Perceptron (MLP)',
+      'Extreme Gradient Boosting (XGBoost)',
+      'Data Augmentation'
+    ];
+    translations.te.colabRowNames = [
+      'రాండమ్ ఫారెస్ట్ (ముందు) — Random Forest',
+      'రాండమ్ ఫారెస్ట్ (తర్వాత) — Random Forest',
+      'సపోర్ట్ వెక్టర్ మెషీన్ (SVM)',
+      'కె-నెరెస్ట్ నైబర్స్ — కెఎన్‌ఎన్ (KNN)',
+      'మల్టీ-లేయర్ పెర్సెప్ట్రాన్ (న్యూరల్ నెట్‌వర్క్) (MLP)',
+      'ఎక్స్‌ట్రీమ్ గ్రేడియంట్ బూస్టింగ్ (XGBoost)',
+      'డేటా పెంపు (Data Augmentation)'
+    ];
+
+    function switchLanguage() {
+      currentLang = currentLang === 'en' ? 'te' : 'en';
+      const t = translations[currentLang];
+
+      // Update static UI text
+      document.getElementById('title').textContent = t.title;
+      document.getElementById('modelLabel').textContent = t.modelLabel;
+      document.getElementById('beforeTitle').textContent = t.before;
+      document.getElementById('afterTitle').textContent = t.after;
+      document.getElementById('compareBtn').textContent = t.compare;
+      document.getElementById('footerText').textContent = t.footer;
+      langBtn.textContent = t.button;
+
+      // Update model select visible option texts (keep values unchanged)
+      const modelSelect = document.getElementById('modelSelect');
+      if (modelSelect) {
+        Array.from(modelSelect.options).forEach(opt => {
+          if (t.modelOptions && t.modelOptions[opt.value]) opt.textContent = t.modelOptions[opt.value];
+        });
+      }
+
+      // Update Colab modal/button text
+      const colabBtnEl = document.getElementById('colabBtn');
+      if (colabBtnEl) colabBtnEl.textContent = t.colabButton || colabBtnEl.textContent;
+      const modalHeader = document.querySelector('#colabModal h2');
+      if (modalHeader) modalHeader.textContent = t.colabHeader || modalHeader.textContent;
+      const copyBtn = document.getElementById('copySnippet');
+      if (copyBtn) copyBtn.textContent = t.copySnippet || copyBtn.textContent;
+      const closeBtn = document.getElementById('closeColab');
+      if (closeBtn) closeBtn.textContent = t.close || closeBtn.textContent;
+
+      // If Colab modal is open, rebuild its content in the new language
+      const colabModalEl = document.getElementById('colabModal');
+      const colabContentEl = document.getElementById('colabContent');
+      if (colabModalEl && colabContentEl && colabModalEl.style.display === 'block') {
+        // use globally exposed builder if available
+        if (window.buildColabTable) {
+          colabContentEl.innerHTML = '';
+          colabContentEl.appendChild(window.buildColabTable());
+        }
+      }
+
+      // Redraw current model with Telugu/English labels
+      const currentModel = document.getElementById('modelSelect').value;
+      updateDashboard(currentModel, t);
+    }
+
+    // Modify your updateDashboard() definition to accept the translation object:
+    function updateDashboard(model, t = translations[currentLang]) {
+      const data = results[model];
+      if (!data) return;
+
+      document.getElementById('beforeAccuracy').textContent =
+        `${t.accuracy}: ${(data.before.accuracy * 100).toFixed(2)}%`;
+      document.getElementById('afterAccuracy').textContent =
+        `${t.accuracy}: ${(data.after.accuracy * 100).toFixed(2)}%`;
+
+      // --- Before Augmentation ---
+      Plotly.newPlot('beforeCM', [{
+        z: data.before.cm,
+        x: data.before.labels,
+        y: data.before.labels,
+        type: 'heatmap',
+        colorscale: greensScale,
+        reversescale: false,
+        zmin: zMin,
+        zmax: zMax,
+        showscale: true,
+        text: data.before.cm.map(r => r.map(v => v.toString())),
+        texttemplate: '%{text}',
+        textfont: { color: 'black', size: 14 },
+        hovertemplate: `${t.yaxis}: %{y}<br>${t.xaxis}: %{x}<br>Count: %{z}<extra></extra>`
+      }], {
+        title: t.plotBefore,
+        margin: { t: 60, l: 120, r: 40, b: 60 },
+        xaxis: { title: t.xaxis },
+        yaxis: { title: t.yaxis, autorange: 'reversed' },
+        width: 600,
+        height: 550
+      });
+
+      // --- After Augmentation ---
+      Plotly.newPlot('afterCM', [{
+        z: data.after.cm,
+        x: data.after.labels,
+        y: data.after.labels,
+        type: 'heatmap',
+        colorscale: purpleScale,
+        reversescale: false,
+        zmin: zMin,
+        zmax: zMax,
+        showscale: true,
+        text: data.after.cm.map(r => r.map(v => v.toString())),
+        texttemplate: '%{text}',
+        textfont: { color: 'black', size: 14 },
+        hovertemplate: `${t.yaxis}: %{y}<br>${t.xaxis}: %{x}<br>Count: %{z}<extra></extra>`
+      }], {
+        title: t.plotAfter,
+        margin: { t: 60, l: 120, r: 40, b: 60 },
+        xaxis: { title: t.xaxis },
+        yaxis: { title: t.yaxis, autorange: 'reversed' },
+        width: 600,
+        height: 550
+      });
+    }
+
+    // Also update your accuracy comparison chart call:
+    function showAccuracyComparison() {
+      const models = Object.keys(results);
+      const beforeAcc = models.map(m => results[m].before.accuracy * 100);
+      const afterAcc = models.map(m => results[m].after.accuracy * 100);
+      const t = translations[currentLang];
+
+      const trace1 = {
+        x: models,
+        y: beforeAcc,
+        name: t.before,
+        type: 'bar',
+        marker: { color: '#4ade80' }
+      };
+      const trace2 = {
+        x: models,
+        y: afterAcc,
+        name: t.after,
+        type: 'bar',
+        marker: { color: '#7c3aed' }
+      };
+
+      const layout = {
+        title: t.accuracyChart,
+        barmode: 'group',
+        xaxis: { title: t.model },
+        yaxis: { title: t.accuracy, range: [90, 100] },
+        legend: { orientation: 'h', x: 0.25, y: 1.15 }
+      };
+
+      Plotly.newPlot('accuracyChart', [trace1, trace2], layout);
+    }
+
+    // Event listener remains same
+    langBtn.addEventListener('click', switchLanguage);
+
+    // ====== Event Listeners ======
+    document.getElementById('modelSelect').addEventListener('change', (e) => {
+      updateDashboard(e.target.value);
+    });
+    document.getElementById('compareBtn').addEventListener('click', showAccuracyComparison);
+
+  // Default view: show Random Forest on first load
+  document.getElementById('modelSelect').value = 'RandomForest';
+  updateDashboard('RandomForest');
+
+    // ====== Colab Links Modal Logic ======
+    (function () {
+      const colabBtn = document.getElementById('colabBtn');
+      const colabModal = document.getElementById('colabModal');
+      const colabBackdrop = document.getElementById('colabBackdrop');
+      const closeColab = document.getElementById('closeColab');
+      const copySnippet = document.getElementById('copySnippet');
+
+      const colabRows = [
+        ['Random Forest (Before Augmentation)', 'https://colab.research.google.com/drive/15A0jwdh2L-FtfCUhpwhpIp78npuK4hwc?usp=sharing'],
+        ['Random Forest (After Augmentation)', 'https://colab.research.google.com/drive/10lPPMD6tiWNLfBxgVuekI_CDumg25bI5?usp=sharing'],
+        ['Support Vector Machine (SVM)', 'https://colab.research.google.com/drive/1G6xdBTu17HBs9gYuIGD3Td24eSRcPylf?usp=sharing'],
+        ['K-Nearest Neighbors (KNN)', 'https://colab.research.google.com/drive/16pJdPXVzxMsOl1TLNaX8u_uXuX0Q5Ws1?usp=sharing'],
+        ['Multi-Layer Perceptron (MLP)', 'https://colab.research.google.com/drive/1OcYEcZUDBBLq70EOofX6neqQ15mW0yqm?usp=sharing'],
+        ['Extreme Gradient Boosting (XGBoost)', 'https://colab.research.google.com/drive/1us0ZRsunySqXo4wvp0eAbkF6YvCWkJiS?usp=sharing'],
+        ['Data Augmentation', 'https://colab.research.google.com/drive/1dfguYt24QtIJAdQ2IKnEto3U9U6XZYOl?usp=sharing']
+      ];
+
+      function buildColabTable() {
+        const tbl = document.createElement('table');
+        tbl.className = 'colab-table';
+        const thead = document.createElement('thead');
+        const htr = document.createElement('tr');
+        const th1 = document.createElement('th'); th1.textContent = 'Model Name';
+        const th2 = document.createElement('th'); th2.textContent = 'Colab Link';
+        htr.appendChild(th1); htr.appendChild(th2); thead.appendChild(htr); tbl.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        const t = translations[currentLang];
+        colabRows.forEach(([name, url], i) => {
+          const tr = document.createElement('tr');
+          const td1 = document.createElement('td');
+          const displayName = (t && t.colabRowNames && t.colabRowNames[i]) ? t.colabRowNames[i] : name;
+          td1.textContent = displayName;
+          const td2 = document.createElement('td');
+          const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+          a.textContent = 'Open Colab';
+          td2.appendChild(a);
+          tr.appendChild(td1); tr.appendChild(td2); tbody.appendChild(tr);
+        });
+        tbl.appendChild(tbody);
+        return tbl;
+      }
+
+      function buildIPythonSnippet() {
+        const tableHtml = [];
+  const t = translations[currentLang];
+  tableHtml.push('<div style="text-align:center;">');
+  tableHtml.push(`<h2 style="color:#2563eb;font-weight:bold;">${t && t.colabHeader ? t.colabHeader : '🔗 Access Google Colab Notebooks'}</h2>`);
+        tableHtml.push('<table style="margin:0 auto;border-collapse:separate;border-spacing:0 8px;border-radius:8px;overflow:hidden;max-width:700px;width:100%;">');
+        tableHtml.push('<thead><tr style="background:#eef2ff;"><th style="padding:10px 14px;text-align:left;">Model Name</th><th style="padding:10px 14px;text-align:left;">Colab Link</th></tr></thead>');
+        tableHtml.push('<tbody>');
+        colabRows.forEach(([name, url], i) => {
+          const bg = (i % 2 === 0) ? '#ffffff' : '#fbfbfb';
+          const displayName = (t && t.colabRowNames && t.colabRowNames[i]) ? t.colabRowNames[i] : name;
+          tableHtml.push(`<tr style="background:${bg};"><td style="padding:10px 14px;">${displayName}</td><td style="padding:10px 14px;"><a href=\"${url}\" target=\"_blank\">Open Colab</a></td></tr>`);
+        });
+        tableHtml.push('</tbody></table></div>');
+
+        const snippet = `from IPython.display import HTML\nHTML("""${tableHtml.join('')}""")`;
+        return snippet;
+      }
+
+      function openColabModal() {
+        const content = document.getElementById('colabContent');
+        content.innerHTML = '';
+        content.appendChild(buildColabTable());
+        colabBackdrop.style.display = 'block';
+        colabModal.style.display = 'block';
+        colabModal.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeModal() {
+        colabBackdrop.style.display = 'none';
+        colabModal.style.display = 'none';
+        colabModal.setAttribute('aria-hidden', 'true');
+      }
+
+      if (colabBtn) colabBtn.addEventListener('click', openColabModal);
+      if (closeColab) closeColab.addEventListener('click', closeModal);
+      if (colabBackdrop) colabBackdrop.addEventListener('click', closeModal);
+
+      if (copySnippet) copySnippet.addEventListener('click', () => {
+        const snippet = buildIPythonSnippet();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(snippet).then(() => {
+            copySnippet.textContent = 'Copied!';
+            setTimeout(() => copySnippet.textContent = 'Copy IPython snippet', 1800);
+          }).catch(() => { alert('Could not copy to clipboard.'); });
+        } else {
+          // Fallback
+          const ta = document.createElement('textarea'); ta.value = snippet; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); copySnippet.textContent = 'Copied!'; } catch (e) { alert('Copy failed'); } ta.remove();
+          setTimeout(() => copySnippet.textContent = 'Copy IPython snippet', 1800);
+        }
+      });
+      // expose builders so other code (language switch) can rebuild modal content
+      window.buildColabTable = buildColabTable;
+      window.buildIPythonSnippet = buildIPythonSnippet;
+    })();
+  </script>
+</body>
+
+</html>
